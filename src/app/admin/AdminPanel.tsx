@@ -8,6 +8,7 @@ import { formatLongDate, formatTime, nextDays } from "@/lib/datetime";
 import { shopConfirmationMessage } from "@/lib/messages";
 import type { Appointment, AppointmentStatus } from "@/lib/types";
 import { Logo } from "@/components/Logo";
+import { TEST_ADMIN } from "@/lib/config";
 import { DemoBanner } from "@/components/DemoBanner";
 
 type AuthState = "loading" | "out" | "forbidden" | "in";
@@ -51,13 +52,17 @@ function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function signIn(creds: { email: string; password: string }) {
     setBusy(true);
     setError(null);
-    const { error } = await getSupabase().auth.signInWithPassword({ email, password });
+    const { error } = await getSupabase().auth.signInWithPassword(creds);
     if (error) setError("Correo o contraseña incorrectos");
     setBusy(false);
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    signIn({ email, password });
   }
 
   return (
@@ -70,6 +75,12 @@ function Login() {
         {error && <p className="text-sm text-red-300">{error}</p>}
         <button disabled={busy} className="btn-magic rounded-2xl py-3.5 font-semibold text-white">{busy ? "Entrando…" : "Entrar"}</button>
       </form>
+      {TEST_ADMIN && (
+        <button onClick={() => signIn(TEST_ADMIN)} disabled={busy}
+          className="glass mt-3 w-full rounded-2xl py-3.5 font-semibold text-glow">
+          🧪 Entrar como prueba
+        </button>
+      )}
     </Centered>
   );
 }

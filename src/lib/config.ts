@@ -9,3 +9,9 @@ export const SHOP = {
   whatsappDisplay: "6278-0785",
   address: "",
 };
+
+// Acceso de prueba al panel (TEMPORAL: poner en null antes de lanzar para quitar el botón)
+export const TEST_ADMIN: { email: string; password: string } | null = {
+  email: "prueba@bluewizard.app",
+  password: "bluewizard-prueba",
+};
