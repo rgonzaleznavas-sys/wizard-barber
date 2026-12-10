@@ -253,7 +253,6 @@ function Success({ id, name, notes, service, barber, slot }: {
         <Row k="Hora" v={formatTime(slot)} />
         <Row k="Precio" v={formatPrice(service.price)} />
         <Row k="Estado" v="Por confirmar" />
-        <Row k="Dirección" v={SHOP.address} />
       </div>
       <a href={link} target="_blank" rel="noreferrer"
         className="btn-magic mt-6 flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-lg font-semibold text-white">
