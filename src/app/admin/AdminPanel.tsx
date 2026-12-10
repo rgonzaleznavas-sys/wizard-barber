@@ -109,7 +109,7 @@ function AdminShell() {
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Logo size={44} />
+          <Logo size={44} aura={false} />
           <div>
             <p className="text-xs uppercase tracking-widest text-glow/80">Panel</p>
             <h1 className="font-display text-2xl text-white">{TABS.find((t) => t.id === tab)!.label.split(" ")[1]}</h1>

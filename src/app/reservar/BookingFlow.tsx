@@ -9,6 +9,7 @@ import { formatLongDate, formatPrice, formatTime, nextDays } from "@/lib/datetim
 import { SHOP } from "@/lib/config";
 import type { Barber, Service } from "@/lib/types";
 import { DemoBanner } from "@/components/DemoBanner";
+import { SpellCast } from "@/components/Magic";
 
 const STEPS = ["Servicio", "Barbero", "Horario", "Tus datos"] as const;
 
@@ -115,7 +116,7 @@ export function BookingFlow() {
       </div>
       <DemoBanner />
 
-      <div key={step} className="fade-up mt-6">
+      <div key={step} className="spell-step mt-6">
         {step === 0 && (
           <div className="grid gap-3">
             {services.map((s) => (
@@ -241,7 +242,8 @@ function Success({ id, name, notes, service, barber, slot }: {
   const link = whatsappLink(SHOP.whatsapp, message);
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="fade-up logo-orb grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-royal to-glow text-5xl text-white">⏳</div>
+      <SpellCast />
+      <div className="fade-up spell-ring logo-orb relative grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-royal to-glow text-5xl text-white">🪄</div>
       <h1 className="glow-text fade-up mt-8 font-display text-3xl text-white">¡Casi listo!</h1>
       <p className="fade-up mt-3 text-mist/80">
         Tu horario quedó apartado. <strong className="text-white">Confírmalo por WhatsApp</strong> para asegurar tu cita.
