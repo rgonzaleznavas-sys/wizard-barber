@@ -48,6 +48,9 @@ export function shopConfirmationMessage(i: Info) {
   if (i.id) lines.push(`🔖 *Reserva:* #${i.id}`);
   lines.push(
     ``,
+    `📍 *Dirección:* ${SHOP.address}`,
+    `🛎️ ${SHOP.addressNote}`,
+    ``,
     `⏰ Te recomendamos llegar 5 minutos antes.`,
     `🔄 Si necesitas cambiar o cancelar, respóndenos por aquí con tiempo.`,
     ``,

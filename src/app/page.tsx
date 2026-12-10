@@ -12,6 +12,7 @@ export default function Home() {
         <Logo size={168} />
         <h1 className="glow-text mt-7 font-display text-4xl font-bold tracking-wide text-white">{SHOP.name}</h1>
         <p className="mt-2 text-mist/80">{SHOP.tagline}</p>
+        <p className="mt-1 text-sm text-mist/50">📍 {SHOP.address}</p>
         <Link href="/reservar" className="btn-magic mt-8 w-full rounded-2xl py-4 text-lg font-semibold text-white">
           Reservar cita
         </Link>
