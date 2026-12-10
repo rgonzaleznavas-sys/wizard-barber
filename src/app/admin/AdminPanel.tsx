@@ -76,7 +76,7 @@ function Login() {
         <button disabled={busy} className="btn-magic rounded-2xl py-3.5 font-semibold text-white">{busy ? "Entrando…" : "Entrar"}</button>
       </form>
       {TEST_ADMIN && (
-        <button onClick={() => signIn(TEST_ADMIN)} disabled={busy}
+        <button onClick={() => signIn(TEST_ADMIN!)} disabled={busy}
           className="glass mt-3 w-full rounded-2xl py-3.5 font-semibold text-glow">
           🧪 Entrar como prueba
         </button>
