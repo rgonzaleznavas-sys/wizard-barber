@@ -12,6 +12,7 @@ import { TEST_ADMIN } from "@/lib/config";
 import { DemoBanner } from "@/components/DemoBanner";
 import { HoursEditor } from "./HoursEditor";
 import { ServicesEditor } from "./ServicesEditor";
+import { BarbersEditor } from "./BarbersEditor";
 
 type AuthState = "loading" | "out" | "forbidden" | "in";
 
@@ -98,6 +99,7 @@ const TABS = [
   { id: "citas", label: "📅 Citas" },
   { id: "horario", label: "🕐 Horario" },
   { id: "servicios", label: "✂️ Servicios" },
+  { id: "barberos", label: "💈 Barberos" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -110,7 +112,7 @@ function AdminShell() {
           <Logo size={44} />
           <div>
             <p className="text-xs uppercase tracking-widest text-glow/80">Panel</p>
-            <h1 className="font-display text-2xl text-white">{TABS.find((t) => t.id === tab)!.label.slice(3)}</h1>
+            <h1 className="font-display text-2xl text-white">{TABS.find((t) => t.id === tab)!.label.split(" ")[1]}</h1>
           </div>
         </div>
         {!DEMO_MODE && (
@@ -118,11 +120,12 @@ function AdminShell() {
         )}
       </header>
       <DemoBanner />
-      <nav className="glass mt-5 grid grid-cols-3 gap-1 rounded-2xl p-1">
+      <nav className="glass mt-5 grid grid-cols-4 gap-1 rounded-2xl p-1">
         {TABS.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`rounded-xl py-2.5 text-sm font-medium transition-all ${tab === t.id ? "bg-gradient-to-br from-royal to-arcane text-white shadow-[0_0_16px_-2px_#3b82ff]" : "text-mist/70"}`}>
-            {t.label}
+            className={`flex flex-col items-center rounded-xl py-2 text-xs font-medium transition-all ${tab === t.id ? "bg-gradient-to-br from-royal to-arcane text-white shadow-[0_0_16px_-2px_#3b82ff]" : "text-mist/70"}`}>
+            <span className="text-lg leading-none">{t.label.split(" ")[0]}</span>
+            <span className="mt-1">{t.label.split(" ")[1]}</span>
           </button>
         ))}
       </nav>
@@ -130,6 +133,7 @@ function AdminShell() {
         {tab === "citas" && <Dashboard />}
         {tab === "horario" && <HoursEditor />}
         {tab === "servicios" && <ServicesEditor />}
+        {tab === "barberos" && <BarbersEditor />}
       </div>
     </main>
   );

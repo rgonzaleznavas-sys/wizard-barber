@@ -34,8 +34,10 @@ export function BookingFlow() {
     Promise.all([listServices(), listBarbers()]).then(([s, b]) => {
       setServices(s);
       setBarbers(b);
+      const solo = b.length === 1;
+      if (solo) setBarber(b[0]); // con un solo barbero se salta ese paso
       const pre = s.find((x) => String(x.id) === params.get("servicio"));
-      if (pre) { setService(pre); setStep(1); }
+      if (pre) { setService(pre); setStep(solo ? 2 : 1); }
     }).catch(() => setError("No pudimos cargar los servicios. Intenta de nuevo."));
   }, [params]);
 
@@ -56,6 +58,9 @@ export function BookingFlow() {
     setDay(key);
     setSlot(null);
   }
+
+  const skipBarber = barbers.length === 1;
+  const visibleSteps = skipBarber ? [0, 2, 3] : [0, 1, 2, 3];
 
   const canContinue =
     (step === 0 && !!service) ||
@@ -80,7 +85,7 @@ export function BookingFlow() {
   }
 
   function next() {
-    if (step < 3) setStep(step + 1);
+    if (step < 3) setStep(step === 0 && skipBarber ? 2 : step + 1);
     else submit();
   }
 
@@ -92,19 +97,19 @@ export function BookingFlow() {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-36 pt-[max(1rem,env(safe-area-inset-top))]">
       <header className="flex items-center gap-3 py-2">
         <button
-          onClick={() => (step === 0 ? history.back() : setStep(step - 1))}
+          onClick={() => (step === 0 ? history.back() : setStep(step === 2 && skipBarber ? 0 : step - 1))}
           className="glass grid h-10 w-10 place-items-center rounded-full text-mist"
           aria-label="Atrás"
         >
           ←
         </button>
         <div className="flex-1">
-          <p className="text-xs uppercase tracking-widest text-glow/80">Paso {step + 1} de 4</p>
+          <p className="text-xs uppercase tracking-widest text-glow/80">Paso {visibleSteps.indexOf(step) + 1} de {visibleSteps.length}</p>
           <h1 className="font-display text-2xl text-white">{STEPS[step]}</h1>
         </div>
       </header>
       <div className="mt-3 flex gap-1.5">
-        {STEPS.map((_, i) => (
+        {visibleSteps.map((i) => (
           <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= step ? "bg-glow shadow-[0_0_10px_#5ec8ff]" : "bg-white/10"}`} />
         ))}
       </div>

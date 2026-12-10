@@ -7,6 +7,8 @@ export type Service = {
   image_url: string | null;
 };
 
+export type AdminBarber = Barber & { active: boolean; sort: number };
+
 export type AdminService = Service & { active: boolean; sort: number };
 
 /** Un día de la semana (0 = domingo); open/close en formato HH:MM, null si está cerrado */

@@ -1,5 +1,5 @@
 import { DEMO_MODE, getSupabase } from "./supabase";
-import type { AdminService, Appointment, AppointmentStatus, Barber, DayHours, Service } from "./types";
+import type { AdminBarber, AdminService, Appointment, AppointmentStatus, Barber, DayHours, Service } from "./types";
 import { SHOP } from "./config";
 
 // ---------- Datos de ejemplo (solo cuando Supabase no está configurado) ----------
@@ -12,9 +12,8 @@ let demoServices: AdminService[] = [
 let demoHours: DayHours[] = [0, 1, 2, 3, 4, 5, 6].map((d) => ({
   weekday: d, open: d === 0 ? null : "09:00", close: d === 0 ? null : d === 5 ? "20:00" : d === 6 ? "18:00" : "19:00",
 }));
-const demoBarbers: Barber[] = [
-  { id: 1, name: "Barbero 1", bio: "Especialista en fades", photo_url: null },
-  { id: 2, name: "Barbero 2", bio: "Clásicos y barbas", photo_url: null },
+let demoBarbers: AdminBarber[] = [
+  { id: 1, name: "Barbero 1", bio: "Especialista en fades", photo_url: null, active: true, sort: 1 },
 ];
 const demoAppointments: Appointment[] = [];
 
@@ -41,7 +40,7 @@ export async function listServices(): Promise<Service[]> {
 }
 
 export async function listBarbers(): Promise<Barber[]> {
-  if (DEMO_MODE) return demoBarbers;
+  if (DEMO_MODE) return demoBarbers.filter((b) => b.active);
   const { data, error } = await getSupabase()
     .from("barbers").select("id,name,bio,photo_url").eq("active", true).order("sort");
   if (error) throw error;
@@ -131,14 +130,39 @@ export async function saveService(input: ServiceInput): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-export async function uploadServiceImage(file: File): Promise<string> {
+export async function uploadServiceImage(file: File, folder = ""): Promise<string> {
   if (DEMO_MODE) return URL.createObjectURL(file);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-  const path = `${crypto.randomUUID()}.${ext}`;
+  const path = `${folder ? folder + "/" : ""}${crypto.randomUUID()}.${ext}`;
   const sb = getSupabase();
   const { error } = await sb.storage.from("servicios").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
   if (error) throw new Error(error.message);
   return sb.storage.from("servicios").getPublicUrl(path).data.publicUrl;
+}
+
+// ---------- Admin: barberos ----------
+export async function listAllBarbers(): Promise<AdminBarber[]> {
+  if (DEMO_MODE) return [...demoBarbers].sort((a, b) => a.sort - b.sort);
+  const { data, error } = await getSupabase()
+    .from("barbers").select("id,name,bio,photo_url,active,sort").order("sort").order("id");
+  if (error) throw error;
+  return data as AdminBarber[];
+}
+
+export type BarberInput = Omit<AdminBarber, "id"> & { id?: number };
+
+export async function saveBarber(input: BarberInput): Promise<void> {
+  if (DEMO_MODE) {
+    if (input.id) demoBarbers = demoBarbers.map((b) => (b.id === input.id ? { ...b, ...input, id: b.id } : b));
+    else demoBarbers.push({ ...input, id: Math.max(0, ...demoBarbers.map((b) => b.id)) + 1 });
+    return;
+  }
+  const { id, ...row } = input;
+  const q = id
+    ? getSupabase().from("barbers").update(row).eq("id", id)
+    : getSupabase().from("barbers").insert(row);
+  const { error } = await q;
+  if (error) throw new Error(error.message);
 }
 
 // ---------- Admin: horario ----------
