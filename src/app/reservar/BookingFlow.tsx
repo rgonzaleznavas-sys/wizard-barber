@@ -1,0 +1,256 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { bookAppointment, getAvailableSlots, listBarbers, listServices, whatsappLink } from "@/lib/api";
+import { formatLongDate, formatPrice, formatTime, nextDays } from "@/lib/datetime";
+import { SHOP } from "@/lib/config";
+import type { Barber, Service } from "@/lib/types";
+import { DemoBanner } from "@/components/DemoBanner";
+
+const STEPS = ["Servicio", "Barbero", "Horario", "Tus datos"] as const;
+
+export function BookingFlow() {
+  const params = useSearchParams();
+  const [step, setStep] = useState(0);
+  const [services, setServices] = useState<Service[]>([]);
+  const [barbers, setBarbers] = useState<Barber[]>([]);
+  const [service, setService] = useState<Service | null>(null);
+  const [barber, setBarber] = useState<Barber | null>(null);
+  const days = useMemo(() => nextDays(14), []);
+  const [day, setDay] = useState(days[0].key);
+  const [slotsData, setSlotsData] = useState<{ key: string; list: string[] } | null>(null);
+  const [slot, setSlot] = useState<string | null>(null);
+  const [name, setName] = useState(() => (typeof window === "undefined" ? "" : localStorage.getItem("cliente_nombre") ?? ""));
+  const [phone, setPhone] = useState(() => (typeof window === "undefined" ? "" : localStorage.getItem("cliente_tel") ?? ""));
+  const [notes, setNotes] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [doneId, setDoneId] = useState<number | null>(null);
+
+  useEffect(() => {
+    Promise.all([listServices(), listBarbers()]).then(([s, b]) => {
+      setServices(s);
+      setBarbers(b);
+      const pre = s.find((x) => String(x.id) === params.get("servicio"));
+      if (pre) { setService(pre); setStep(1); }
+    }).catch(() => setError("No pudimos cargar los servicios. Intenta de nuevo."));
+  }, [params]);
+
+  const slotsKey = service && barber ? `${service.id}-${barber.id}-${day}` : "";
+  const slots = slotsData?.key === slotsKey ? slotsData.list : null;
+
+  useEffect(() => {
+    if (step !== 2 || !service || !barber) return;
+    let cancelled = false;
+    const key = `${service.id}-${barber.id}-${day}`;
+    getAvailableSlots(barber.id, service, day)
+      .then((list) => { if (!cancelled) setSlotsData({ key, list }); })
+      .catch(() => { if (!cancelled) setSlotsData({ key, list: [] }); });
+    return () => { cancelled = true; };
+  }, [step, service, barber, day]);
+
+  function pickDay(key: string) {
+    setDay(key);
+    setSlot(null);
+  }
+
+  const canContinue =
+    (step === 0 && !!service) ||
+    (step === 1 && !!barber) ||
+    (step === 2 && !!slot) ||
+    (step === 3 && name.trim().length >= 2 && phone.replace(/\D/g, "").length >= 7);
+
+  async function submit() {
+    if (!service || !barber || !slot) return;
+    setSending(true);
+    setError(null);
+    try {
+      const id = await bookAppointment({ service, barber, startsAt: slot, name: name.trim(), phone: phone.trim(), notes });
+      localStorage.setItem("cliente_nombre", name.trim());
+      localStorage.setItem("cliente_tel", phone.trim());
+      setDoneId(id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo reservar. Intenta otro horario.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function next() {
+    if (step < 3) setStep(step + 1);
+    else submit();
+  }
+
+  if (doneId && service && barber && slot) {
+    return <Success service={service} barber={barber} slot={slot} />;
+  }
+
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-36 pt-[max(1rem,env(safe-area-inset-top))]">
+      <header className="flex items-center gap-3 py-2">
+        <button
+          onClick={() => (step === 0 ? history.back() : setStep(step - 1))}
+          className="glass grid h-10 w-10 place-items-center rounded-full text-mist"
+          aria-label="Atrás"
+        >
+          ←
+        </button>
+        <div className="flex-1">
+          <p className="text-xs uppercase tracking-widest text-glow/80">Paso {step + 1} de 4</p>
+          <h1 className="font-display text-2xl text-white">{STEPS[step]}</h1>
+        </div>
+      </header>
+      <div className="mt-3 flex gap-1.5">
+        {STEPS.map((_, i) => (
+          <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= step ? "bg-glow shadow-[0_0_10px_#5ec8ff]" : "bg-white/10"}`} />
+        ))}
+      </div>
+      <DemoBanner />
+
+      <div key={step} className="fade-up mt-6">
+        {step === 0 && (
+          <div className="grid gap-3">
+            {services.map((s) => (
+              <button key={s.id} data-active={service?.id === s.id} onClick={() => { setService(s); setSlot(null); }}
+                className="glass card-select rounded-2xl p-4 text-left">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-white">{s.name}</p>
+                    {s.description && <p className="mt-1 text-sm text-mist/70">{s.description}</p>}
+                    <p className="mt-2 text-xs text-mist/50">{s.duration_min} min</p>
+                  </div>
+                  <span className="text-lg font-semibold text-glow">{formatPrice(s.price)}</span>
+                </div>
+              </button>
+            ))}
+            {services.length === 0 && !error && [0, 1, 2].map((i) => <div key={i} className="glass h-24 animate-pulse rounded-2xl" />)}
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="grid grid-cols-2 gap-3">
+            {barbers.map((b) => (
+              <button key={b.id} data-active={barber?.id === b.id} onClick={() => { setBarber(b); setSlot(null); }}
+                className="glass card-select flex flex-col items-center rounded-2xl p-4 text-center">
+                <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-royal to-glow text-2xl font-bold text-white glow-ring">
+                  {b.photo_url
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={b.photo_url} alt={b.name} className="h-full w-full object-cover" />
+                    : b.name.charAt(0)}
+                </div>
+                <p className="mt-3 font-semibold text-white">{b.name}</p>
+                {b.bio && <p className="mt-1 text-xs text-mist/60">{b.bio}</p>}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {step === 2 && (
+          <div>
+            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-2">
+              {days.map((d) => (
+                <button key={d.key} data-active={day === d.key} onClick={() => pickDay(d.key)}
+                  className="glass card-select flex w-16 shrink-0 flex-col items-center rounded-2xl py-3">
+                  <span className="text-xs capitalize text-mist/60">{d.weekday}</span>
+                  <span className="text-xl font-semibold text-white">{d.day}</span>
+                  <span className="text-xs capitalize text-mist/60">{d.month}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-5">
+              {slots === null && <div className="grid grid-cols-3 gap-2">{Array.from({ length: 9 }).map((_, i) => <div key={i} className="glass h-12 animate-pulse rounded-xl" />)}</div>}
+              {slots?.length === 0 && (
+                <p className="glass rounded-2xl p-6 text-center text-mist/70">No hay horarios libres este día. Prueba con otra fecha.</p>
+              )}
+              {slots && slots.length > 0 && (
+                <div className="grid grid-cols-3 gap-2">
+                  {slots.map((s) => (
+                    <button key={s} data-active={slot === s} onClick={() => setSlot(s)}
+                      className="glass card-select rounded-xl py-3 text-sm font-medium text-white">
+                      {formatTime(s)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="grid gap-4">
+            <Field label="Nombre">
+              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="¿Cómo te llamas?" className="input" />
+            </Field>
+            <Field label="Teléfono / WhatsApp">
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder="6000-0000" className="input" />
+            </Field>
+            <Field label="Notas (opcional)">
+              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={300} placeholder="Algo que debamos saber" className="input resize-none" />
+            </Field>
+          </div>
+        )}
+
+        {error && <p className="mt-4 rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-glow/10 bg-night/80 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">
+        <div className="mx-auto max-w-md">
+          {service && (
+            <p className="mb-2 truncate text-center text-xs text-mist/60">
+              {service.name}{barber && ` · ${barber.name}`}{slot && ` · ${formatLongDate(slot)}, ${formatTime(slot)}`}
+            </p>
+          )}
+          <button onClick={next} disabled={!canContinue || sending}
+            className="btn-magic w-full rounded-2xl py-4 text-lg font-semibold text-white">
+            {step < 3 ? "Continuar" : sending ? "Reservando…" : "Confirmar reserva"}
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm text-mist/70">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Success({ service, barber, slot }: { service: Service; barber: Barber; slot: string }) {
+  const summary = `Hola! Reservé ${service.name} con ${barber.name} el ${formatLongDate(slot)} a las ${formatTime(slot)}.`;
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+      <div className="fade-up logo-orb grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-royal to-glow text-5xl text-white">✓</div>
+      <h1 className="glow-text fade-up mt-8 font-display text-3xl text-white">¡Cita confirmada!</h1>
+      <div className="glass fade-up mt-6 w-full rounded-2xl p-5 text-left">
+        <Row k="Servicio" v={service.name} />
+        <Row k="Barbero" v={barber.name} />
+        <Row k="Fecha" v={formatLongDate(slot)} />
+        <Row k="Hora" v={formatTime(slot)} />
+        <Row k="Precio" v={formatPrice(service.price)} />
+      </div>
+      <p className="mt-4 text-sm text-mist/60">Te esperamos. Si no puedes llegar, avísanos.</p>
+      {SHOP.whatsapp && (
+        <a href={whatsappLink(SHOP.whatsapp, summary)} target="_blank" rel="noreferrer"
+          className="glass mt-6 w-full rounded-2xl py-3.5 font-semibold text-glow">
+          Avisar por WhatsApp
+        </a>
+      )}
+      <Link href="/" className="btn-magic mt-3 w-full rounded-2xl py-3.5 font-semibold text-white">Volver al inicio</Link>
+    </main>
+  );
+}
+
+function Row({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="flex justify-between border-b border-white/5 py-2 last:border-0">
+      <span className="text-mist/60">{k}</span>
+      <span className="font-medium text-white">{v}</span>
+    </div>
+  );
+}
