@@ -3,7 +3,7 @@ import Image from "next/image";
 /** Logo con aura: aparece desde el humo, anillo de energía girando y pulso de luz */
 export function Logo({ size = 160, className = "", aura = true }: { size?: number; className?: string; aura?: boolean }) {
   return (
-    <div className={`relative ${aura ? "logo-summon" : ""} ${className}`} style={{ width: size, height: size }}>
+    <div className={`relative ${aura ? "logo-summon" : ""} ${className}`} style={{ width: `min(${size}px, 52vw)`, height: `min(${size}px, 52vw)` }}>
       {aura && (
         <>
           <span aria-hidden className="logo-aura" />

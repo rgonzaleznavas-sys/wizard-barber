@@ -22,7 +22,7 @@ export function ServicesList() {
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-3 md:grid-cols-2">
       {services.map((s, i) => (
         <Link
           key={s.id}

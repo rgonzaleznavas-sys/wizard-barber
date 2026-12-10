@@ -95,7 +95,7 @@ export function BookingFlow() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-36 pt-[max(1rem,env(safe-area-inset-top))]">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-40 md:max-w-2xl md:px-8 pt-[max(1rem,env(safe-area-inset-top))]">
       <header className="flex items-center gap-3 py-2">
         <button
           onClick={() => (step === 0 ? history.back() : setStep(step === 2 && skipBarber ? 0 : step - 1))}
@@ -118,7 +118,7 @@ export function BookingFlow() {
 
       <div key={step} className="spell-step mt-6">
         {step === 0 && (
-          <div className="grid gap-3">
+          <div className="grid gap-3 md:grid-cols-2">
             {services.map((s) => (
               <button key={s.id} data-active={service?.id === s.id} onClick={() => { setService(s); setSlot(null); }}
                 className="glass card-select overflow-hidden rounded-2xl text-left">
@@ -141,7 +141,7 @@ export function BookingFlow() {
         )}
 
         {step === 1 && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {barbers.map((b) => (
               <button key={b.id} data-active={barber?.id === b.id} onClick={() => { setBarber(b); setSlot(null); }}
                 className="glass card-select flex flex-col items-center rounded-2xl p-4 text-center">
@@ -160,7 +160,7 @@ export function BookingFlow() {
 
         {step === 2 && (
           <div>
-            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-2">
+            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-2 md:-mx-8 md:px-8">
               {days.map((d) => (
                 <button key={d.key} data-active={day === d.key} onClick={() => pickDay(d.key)}
                   className="glass card-select flex w-16 shrink-0 flex-col items-center rounded-2xl py-3">
@@ -171,12 +171,12 @@ export function BookingFlow() {
               ))}
             </div>
             <div className="mt-5">
-              {slots === null && <div className="grid grid-cols-3 gap-2">{Array.from({ length: 9 }).map((_, i) => <div key={i} className="glass h-12 animate-pulse rounded-xl" />)}</div>}
+              {slots === null && <div className="grid grid-cols-2 gap-2 min-[330px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5">{Array.from({ length: 9 }).map((_, i) => <div key={i} className="glass h-12 animate-pulse rounded-xl" />)}</div>}
               {slots?.length === 0 && (
                 <p className="glass rounded-2xl p-6 text-center text-mist/70">No hay horarios libres este día. Prueba con otra fecha.</p>
               )}
               {slots && slots.length > 0 && (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2 min-[330px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5">
                   {slots.map((s) => (
                     <button key={s} data-active={slot === s} onClick={() => setSlot(s)}
                       className="glass card-select rounded-xl py-3 text-sm font-medium text-white">
@@ -207,7 +207,7 @@ export function BookingFlow() {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-glow/10 bg-night/80 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">
-        <div className="mx-auto max-w-md">
+        <div className="mx-auto max-w-md md:max-w-2xl">
           {service && (
             <p className="mb-2 truncate text-center text-xs text-mist/60">
               {service.name}{barber && ` · ${barber.name}`}{slot && ` · ${formatLongDate(slot)}, ${formatTime(slot)}`}

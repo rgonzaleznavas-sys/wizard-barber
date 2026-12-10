@@ -123,7 +123,7 @@ function AdminShell() {
       <nav className="glass mt-5 grid grid-cols-4 gap-1 rounded-2xl p-1">
         {TABS.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`flex flex-col items-center rounded-xl py-2 text-xs font-medium transition-all ${tab === t.id ? "bg-gradient-to-br from-royal to-arcane text-white shadow-[0_0_16px_-2px_#3b82ff]" : "text-mist/70"}`}>
+            className={`flex min-w-0 flex-col items-center rounded-xl py-2 text-[11px] font-medium min-[360px]:text-xs transition-all ${tab === t.id ? "bg-gradient-to-br from-royal to-arcane text-white shadow-[0_0_16px_-2px_#3b82ff]" : "text-mist/70"}`}>
             <span className="text-lg leading-none">{t.label.split(" ")[0]}</span>
             <span className="mt-1">{t.label.split(" ")[1]}</span>
           </button>
