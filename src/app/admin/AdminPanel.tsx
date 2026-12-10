@@ -10,6 +10,8 @@ import type { Appointment, AppointmentStatus } from "@/lib/types";
 import { Logo } from "@/components/Logo";
 import { TEST_ADMIN } from "@/lib/config";
 import { DemoBanner } from "@/components/DemoBanner";
+import { HoursEditor } from "./HoursEditor";
+import { ServicesEditor } from "./ServicesEditor";
 
 type AuthState = "loading" | "out" | "forbidden" | "in";
 
@@ -39,7 +41,7 @@ export function AdminPanel() {
       </Centered>
     );
   }
-  return <Dashboard />;
+  return <AdminShell />;
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -92,6 +94,47 @@ const STATUS_STYLE: Record<AppointmentStatus, string> = {
   cancelada: "bg-red-400/10 text-red-300 border-red-300/30",
 };
 
+const TABS = [
+  { id: "citas", label: "📅 Citas" },
+  { id: "horario", label: "🕐 Horario" },
+  { id: "servicios", label: "✂️ Servicios" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
+function AdminShell() {
+  const [tab, setTab] = useState<Tab>("citas");
+  return (
+    <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))]">
+      <header className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Logo size={44} />
+          <div>
+            <p className="text-xs uppercase tracking-widest text-glow/80">Panel</p>
+            <h1 className="font-display text-2xl text-white">{TABS.find((t) => t.id === tab)!.label.slice(3)}</h1>
+          </div>
+        </div>
+        {!DEMO_MODE && (
+          <button onClick={() => getSupabase().auth.signOut()} className="glass rounded-xl px-3 py-2 text-sm text-mist">Salir</button>
+        )}
+      </header>
+      <DemoBanner />
+      <nav className="glass mt-5 grid grid-cols-3 gap-1 rounded-2xl p-1">
+        {TABS.map((t) => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            className={`rounded-xl py-2.5 text-sm font-medium transition-all ${tab === t.id ? "bg-gradient-to-br from-royal to-arcane text-white shadow-[0_0_16px_-2px_#3b82ff]" : "text-mist/70"}`}>
+            {t.label}
+          </button>
+        ))}
+      </nav>
+      <div key={tab} className="fade-up mt-5">
+        {tab === "citas" && <Dashboard />}
+        {tab === "horario" && <HoursEditor />}
+        {tab === "servicios" && <ServicesEditor />}
+      </div>
+    </main>
+  );
+}
+
 function confirmationFor(a: Appointment) {
   return shopConfirmationMessage({
     id: a.id, name: a.customer_name, service: a.service?.name ?? "", price: a.service?.price,
@@ -128,19 +171,8 @@ function Dashboard() {
   const pending = items?.filter((a) => a.status === "pendiente").length ?? 0;
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))]">
-      <header className="flex items-center justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-glow/80">Panel</p>
-          <h1 className="font-display text-2xl text-white">Citas</h1>
-        </div>
-        {!DEMO_MODE && (
-          <button onClick={() => getSupabase().auth.signOut()} className="glass rounded-xl px-3 py-2 text-sm text-mist">Salir</button>
-        )}
-      </header>
-      <DemoBanner />
-
-      <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-2">
+    <div>
+      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-2">
         {days.map((d) => (
           <button key={d.key} data-active={day === d.key} onClick={() => setDay(d.key)}
             className="glass card-select flex w-16 shrink-0 flex-col items-center rounded-2xl py-3">
@@ -198,6 +230,6 @@ function Dashboard() {
           </div>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

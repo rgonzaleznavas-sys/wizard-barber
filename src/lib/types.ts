@@ -4,7 +4,13 @@ export type Service = {
   description: string | null;
   duration_min: number;
   price: number;
+  image_url: string | null;
 };
+
+export type AdminService = Service & { active: boolean; sort: number };
+
+/** Un día de la semana (0 = domingo); open/close en formato HH:MM, null si está cerrado */
+export type DayHours = { weekday: number; open: string | null; close: string | null };
 
 export type Barber = {
   id: number;

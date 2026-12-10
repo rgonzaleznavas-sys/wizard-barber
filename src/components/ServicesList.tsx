@@ -27,10 +27,16 @@ export function ServicesList() {
         <Link
           key={s.id}
           href={`/reservar?servicio=${s.id}`}
-          className="glass card-select fade-up flex items-center justify-between rounded-2xl p-4"
+          className="glass card-select fade-up flex items-center gap-4 rounded-2xl p-3"
           style={{ animationDelay: `${i * 60}ms` }}
         >
-          <div>
+          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-royal-deep to-arcane/60">
+            {s.image_url
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={s.image_url} alt={s.name} className="h-full w-full object-cover" loading="lazy" />
+              : <div className="grid h-full w-full place-items-center text-2xl">💈</div>}
+          </div>
+          <div className="flex-1">
             <p className="font-semibold text-white">{s.name}</p>
             <p className="mt-0.5 text-sm text-mist/70">{s.duration_min} min</p>
           </div>

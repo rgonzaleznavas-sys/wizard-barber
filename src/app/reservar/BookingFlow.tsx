@@ -115,8 +115,12 @@ export function BookingFlow() {
           <div className="grid gap-3">
             {services.map((s) => (
               <button key={s.id} data-active={service?.id === s.id} onClick={() => { setService(s); setSlot(null); }}
-                className="glass card-select rounded-2xl p-4 text-left">
-                <div className="flex items-start justify-between gap-3">
+                className="glass card-select overflow-hidden rounded-2xl text-left">
+                {s.image_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={s.image_url} alt={s.name} className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                )}
+                <div className="flex items-start justify-between gap-3 p-4">
                   <div>
                     <p className="font-semibold text-white">{s.name}</p>
                     {s.description && <p className="mt-1 text-sm text-mist/70">{s.description}</p>}
