@@ -66,7 +66,7 @@ export async function bookAppointment(input: {
       id, customer_name: input.name, customer_phone: input.phone, notes: input.notes ?? null,
       starts_at: input.startsAt,
       ends_at: new Date(new Date(input.startsAt).getTime() + input.service.duration_min * 60000).toISOString(),
-      status: "confirmada", service: { name: input.service.name }, barber: { name: input.barber.name },
+      status: "pendiente", service: { name: input.service.name, price: input.service.price, duration_min: input.service.duration_min }, barber: { name: input.barber.name },
     });
     return id;
   }
@@ -86,7 +86,7 @@ export async function listAppointments(fromIso: string, toIso: string): Promise<
   }
   const { data, error } = await getSupabase()
     .from("appointments")
-    .select("id,customer_name,customer_phone,notes,starts_at,ends_at,status,service:services(name),barber:barbers(name)")
+    .select("id,customer_name,customer_phone,notes,starts_at,ends_at,status,service:services(name,price,duration_min),barber:barbers(name)")
     .gte("starts_at", fromIso).lt("starts_at", toIso).order("starts_at");
   if (error) throw error;
   return data as unknown as Appointment[];
@@ -103,7 +103,8 @@ export async function setAppointmentStatus(id: number, status: AppointmentStatus
 }
 
 export function whatsappLink(phone: string, text: string) {
-  const digits = phone.replace(/\D/g, "");
+  let digits = phone.replace(/\D/g, "");
+  if (digits.length <= 8) digits = SHOP.countryCode + digits; // número local de Panamá
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 

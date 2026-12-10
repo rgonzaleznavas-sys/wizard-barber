@@ -3,7 +3,7 @@
 -- Ejecutar en Supabase > SQL Editor
 -- ============================================================
 
-create extension if not exists btree_gist;
+create extension if not exists btree_gist with schema extensions;
 
 -- Ajustes generales (una sola fila)
 create table public.settings (
@@ -50,8 +50,8 @@ create table public.appointments (
   notes text check (length(notes) <= 300),
   starts_at timestamptz not null,
   ends_at timestamptz not null,
-  status text not null default 'confirmada'
-    check (status in ('confirmada', 'completada', 'cancelada')),
+  status text not null default 'pendiente'
+    check (status in ('pendiente', 'confirmada', 'completada', 'cancelada')),
   created_at timestamptz not null default now(),
   check (ends_at > starts_at),
   -- Evita dos citas activas del mismo barbero que se crucen
@@ -62,6 +62,8 @@ create table public.appointments (
 );
 create index appointments_service_id_idx on public.appointments (service_id);
 create index appointments_starts_at_idx on public.appointments (starts_at);
+
+create index appointments_barber_id_idx on public.appointments (barber_id);
 
 -- Usuarios con acceso al panel de administración
 create table public.admins (

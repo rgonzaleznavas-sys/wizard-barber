@@ -13,7 +13,7 @@ export type Barber = {
   photo_url: string | null;
 };
 
-export type AppointmentStatus = "confirmada" | "completada" | "cancelada";
+export type AppointmentStatus = "pendiente" | "confirmada" | "completada" | "cancelada";
 
 export type Appointment = {
   id: number;
@@ -23,6 +23,6 @@ export type Appointment = {
   starts_at: string;
   ends_at: string;
   status: AppointmentStatus;
-  service: { name: string } | null;
+  service: { name: string; price: number; duration_min: number } | null;
   barber: { name: string } | null;
 };

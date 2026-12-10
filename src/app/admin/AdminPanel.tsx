@@ -5,6 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { DEMO_MODE, getSupabase } from "@/lib/supabase";
 import { listAppointments, setAppointmentStatus, whatsappLink } from "@/lib/api";
 import { formatLongDate, formatTime, nextDays } from "@/lib/datetime";
+import { shopConfirmationMessage } from "@/lib/messages";
 import type { Appointment, AppointmentStatus } from "@/lib/types";
 import { Logo } from "@/components/Logo";
 import { DemoBanner } from "@/components/DemoBanner";
@@ -74,10 +75,18 @@ function Login() {
 }
 
 const STATUS_STYLE: Record<AppointmentStatus, string> = {
+  pendiente: "bg-amber-400/10 text-amber-200 border-amber-200/30",
   confirmada: "bg-glow/15 text-glow border-glow/30",
   completada: "bg-emerald-400/10 text-emerald-300 border-emerald-300/30",
   cancelada: "bg-red-400/10 text-red-300 border-red-300/30",
 };
+
+function confirmationFor(a: Appointment) {
+  return shopConfirmationMessage({
+    id: a.id, name: a.customer_name, service: a.service?.name ?? "", price: a.service?.price,
+    barber: a.barber?.name ?? "", startsAt: a.starts_at,
+  });
+}
 
 function Dashboard() {
   const days = useMemo(() => nextDays(14), []);
@@ -105,6 +114,7 @@ function Dashboard() {
   }
 
   const active = items?.filter((a) => a.status !== "cancelada").length ?? 0;
+  const pending = items?.filter((a) => a.status === "pendiente").length ?? 0;
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))]">
@@ -130,7 +140,7 @@ function Dashboard() {
         ))}
       </div>
 
-      <p className="mt-4 text-sm text-mist/60">{active} {active === 1 ? "cita" : "citas"} este día</p>
+      <p className="mt-4 text-sm text-mist/60">{active} {active === 1 ? "cita" : "citas"} este día{pending > 0 && <span className="text-amber-200"> · {pending} por confirmar</span>}</p>
 
       <div className="mt-3 grid gap-3">
         {items === null && [0, 1, 2].map((i) => <div key={i} className="glass h-28 animate-pulse rounded-2xl" />)}
@@ -150,17 +160,27 @@ function Dashboard() {
               {a.notes && <p className="mt-1 italic text-mist/50">“{a.notes}”</p>}
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <a href={whatsappLink(a.customer_phone, `Hola ${a.customer_name}, te escribimos de la barbería sobre tu cita de las ${formatTime(a.starts_at)}.`)}
+              {a.status === "pendiente" && (
+                <a href={whatsappLink(a.customer_phone, confirmationFor(a))} target="_blank" rel="noreferrer"
+                  onClick={() => change(a.id, "confirmada")}
+                  className="btn-magic rounded-xl px-3 py-2 text-sm font-semibold text-white">
+                  ✅ Confirmar por WhatsApp
+                </a>
+              )}
+              <a href={whatsappLink(a.customer_phone, `Hola ${a.customer_name.split(" ")[0]} 👋, te escribimos de Bluewizard 🧙‍♂️ sobre tu cita del ${formatLongDate(a.starts_at)} a las ${formatTime(a.starts_at)}.`)}
                 target="_blank" rel="noreferrer" className="glass rounded-xl px-3 py-2 text-sm text-glow">
-                WhatsApp {a.customer_phone}
+                💬 {a.customer_phone}
               </a>
+              {a.status === "pendiente" && (
+                <button onClick={() => change(a.id, "cancelada")} className="glass rounded-xl px-3 py-2 text-sm text-red-300">Cancelar</button>
+              )}
               {a.status === "confirmada" && (
                 <>
                   <button onClick={() => change(a.id, "completada")} className="glass rounded-xl px-3 py-2 text-sm text-emerald-300">Completada</button>
                   <button onClick={() => change(a.id, "cancelada")} className="glass rounded-xl px-3 py-2 text-sm text-red-300">Cancelar</button>
                 </>
               )}
-              {a.status !== "confirmada" && (
+              {(a.status === "completada" || a.status === "cancelada") && (
                 <button onClick={() => change(a.id, "confirmada")} className="glass rounded-xl px-3 py-2 text-sm text-mist">Reabrir</button>
               )}
             </div>

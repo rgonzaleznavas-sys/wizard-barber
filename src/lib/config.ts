@@ -1,9 +1,11 @@
 // Datos del negocio: cambia aquí nombre, zona horaria y contacto.
 export const SHOP = {
-  name: "Wizard Barber",
-  tagline: "Cortes con magia",
+  name: "Bluewizard",
+  tagline: "Barbería · Cortes con magia",
   timezone: "America/Panama",
   currency: "USD",
-  whatsapp: "", // ej. "50760000000" para mostrar botón de WhatsApp
+  countryCode: "507",
+  whatsapp: "50762780785", // WhatsApp de la barbería (6278-0785)
+  whatsappDisplay: "6278-0785",
   address: "",
 };

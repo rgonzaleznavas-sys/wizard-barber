@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { bookAppointment, getAvailableSlots, listBarbers, listServices, whatsappLink } from "@/lib/api";
+import { customerRequestMessage } from "@/lib/messages";
 import { formatLongDate, formatPrice, formatTime, nextDays } from "@/lib/datetime";
 import { SHOP } from "@/lib/config";
 import type { Barber, Service } from "@/lib/types";
@@ -84,7 +85,7 @@ export function BookingFlow() {
   }
 
   if (doneId && service && barber && slot) {
-    return <Success service={service} barber={barber} slot={slot} />;
+    return <Success id={doneId} name={name.trim()} notes={notes} service={service} barber={barber} slot={slot} />;
   }
 
   return (
@@ -204,7 +205,7 @@ export function BookingFlow() {
           )}
           <button onClick={next} disabled={!canContinue || sending}
             className="btn-magic w-full rounded-2xl py-4 text-lg font-semibold text-white">
-            {step < 3 ? "Continuar" : sending ? "Reservando…" : "Confirmar reserva"}
+            {step < 3 ? "Continuar" : sending ? "Reservando…" : "Reservar"}
           </button>
         </div>
       </div>
@@ -221,28 +222,43 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Success({ service, barber, slot }: { service: Service; barber: Barber; slot: string }) {
-  const summary = `Hola! Reservé ${service.name} con ${barber.name} el ${formatLongDate(slot)} a las ${formatTime(slot)}.`;
+function Success({ id, name, notes, service, barber, slot }: {
+  id: number; name: string; notes: string; service: Service; barber: Barber; slot: string;
+}) {
+  const message = customerRequestMessage({
+    id, name, notes, service: service.name, durationMin: service.duration_min, price: service.price,
+    barber: barber.name, startsAt: slot,
+  });
+  const link = whatsappLink(SHOP.whatsapp, message);
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="fade-up logo-orb grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-royal to-glow text-5xl text-white">✓</div>
-      <h1 className="glow-text fade-up mt-8 font-display text-3xl text-white">¡Cita confirmada!</h1>
+      <div className="fade-up logo-orb grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-royal to-glow text-5xl text-white">⏳</div>
+      <h1 className="glow-text fade-up mt-8 font-display text-3xl text-white">¡Casi listo!</h1>
+      <p className="fade-up mt-3 text-mist/80">
+        Tu horario quedó apartado. <strong className="text-white">Confírmalo por WhatsApp</strong> para asegurar tu cita.
+      </p>
       <div className="glass fade-up mt-6 w-full rounded-2xl p-5 text-left">
         <Row k="Servicio" v={service.name} />
         <Row k="Barbero" v={barber.name} />
         <Row k="Fecha" v={formatLongDate(slot)} />
         <Row k="Hora" v={formatTime(slot)} />
         <Row k="Precio" v={formatPrice(service.price)} />
+        <Row k="Estado" v="Por confirmar" />
       </div>
-      <p className="mt-4 text-sm text-mist/60">Te esperamos. Si no puedes llegar, avísanos.</p>
-      {SHOP.whatsapp && (
-        <a href={whatsappLink(SHOP.whatsapp, summary)} target="_blank" rel="noreferrer"
-          className="glass mt-6 w-full rounded-2xl py-3.5 font-semibold text-glow">
-          Avisar por WhatsApp
-        </a>
-      )}
-      <Link href="/" className="btn-magic mt-3 w-full rounded-2xl py-3.5 font-semibold text-white">Volver al inicio</Link>
+      <a href={link} target="_blank" rel="noreferrer"
+        className="btn-magic mt-6 flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-lg font-semibold text-white">
+        <WhatsappIcon /> Confirmar por WhatsApp
+      </a>
+      <Link href="/" className="glass mt-3 w-full rounded-2xl py-3.5 font-semibold text-mist">Volver al inicio</Link>
     </main>
+  );
+}
+
+function WhatsappIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden>
+      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" />
+    </svg>
   );
 }
 

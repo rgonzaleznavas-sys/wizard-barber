@@ -1,4 +1,4 @@
-# Wizard Barber · Reservas
+# Bluewizard · Reservas
 
 App web (tipo app, instalable en el celular) para agendar citas en la barbería.
 
