@@ -13,18 +13,23 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { HoursEditor } from "./HoursEditor";
 import { ServicesEditor } from "./ServicesEditor";
 import { BarbersEditor } from "./BarbersEditor";
+import { PasswordFields } from "./PasswordFields";
 
 type AuthState = "loading" | "out" | "forbidden" | "in";
+type Role = "dueno" | "barbero";
 
 export function AdminPanel() {
   const [auth, setAuth] = useState<AuthState>(DEMO_MODE ? "in" : "loading");
+  const [role, setRole] = useState<Role>("dueno");
+  const [email, setEmail] = useState("");
 
   useEffect(() => {
     if (DEMO_MODE) return;
     const sb = getSupabase();
     const check = async (session: Session | null) => {
       if (!session) return setAuth("out");
-      const { data } = await sb.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle();
+      const { data } = await sb.from("admins").select("role").eq("user_id", session.user.id).maybeSingle();
+      if (data) { setRole(data.role as Role); setEmail(session.user.email ?? ""); }
       setAuth(data ? "in" : "forbidden");
     };
     sb.auth.getSession().then(({ data }) => check(data.session));
@@ -42,7 +47,7 @@ export function AdminPanel() {
       </Centered>
     );
   }
-  return <AdminShell />;
+  return <AdminShell role={role} email={email} />;
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -50,6 +55,7 @@ function Centered({ children }: { children: React.ReactNode }) {
 }
 
 function Login() {
+  const [mode, setMode] = useState<"login" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +74,8 @@ function Login() {
     signIn({ email, password });
   }
 
+  if (mode === "forgot") return <ForgotPassword initialEmail={email} onBack={() => setMode("login")} />;
+
   return (
     <Centered>
       <Logo size={96} />
@@ -78,6 +86,7 @@ function Login() {
         {error && <p className="text-sm text-red-300">{error}</p>}
         <button disabled={busy} className="btn-magic rounded-2xl py-3.5 font-semibold text-white">{busy ? "Entrando…" : "Entrar"}</button>
       </form>
+      <button onClick={() => setMode("forgot")} className="mt-4 text-sm text-glow/90">¿Olvidaste tu contraseña?</button>
       {TEST_ADMIN && (
         <button onClick={() => signIn(TEST_ADMIN!)} disabled={busy}
           className="glass mt-3 w-full rounded-2xl py-3.5 font-semibold text-glow">
@@ -85,6 +94,80 @@ function Login() {
         </button>
       )}
     </Centered>
+  );
+}
+
+function ForgotPassword({ initialEmail, onBack }: { initialEmail: string; onBack: () => void }) {
+  const [email, setEmail] = useState(initialEmail);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/admin/nueva-clave`,
+    });
+    setBusy(false);
+    if (error && /rate|seconds/i.test(error.message)) return setError("Espera un momento antes de pedir otro correo.");
+    // Por seguridad no decimos si el correo existe o no
+    setSent(true);
+  }
+
+  return (
+    <Centered>
+      <Logo size={96} />
+      <h1 className="mt-6 font-display text-2xl text-white">Recuperar contraseña</h1>
+      {sent ? (
+        <>
+          <p className="mt-4 text-mist/80">📩 Si <strong className="text-white">{email}</strong> tiene acceso al panel, te llegará un correo con un enlace para crear una contraseña nueva.</p>
+          <p className="mt-2 text-sm text-mist/50">Revisa también la carpeta de spam.</p>
+        </>
+      ) : (
+        <form onSubmit={submit} className="mt-6 grid w-full gap-3 text-left">
+          <p className="text-center text-sm text-mist/70">Escribe tu correo y te enviamos un enlace para cambiarla.</p>
+          <input className="input" type="email" placeholder="Correo" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+          {error && <p className="text-sm text-red-300">{error}</p>}
+          <button disabled={busy} className="btn-magic rounded-2xl py-3.5 font-semibold text-white">{busy ? "Enviando…" : "Enviar enlace"}</button>
+        </form>
+      )}
+      <button onClick={onBack} className="mt-5 text-sm text-mist/70">← Volver a entrar</button>
+    </Centered>
+  );
+}
+
+function ChangePassword({ email, onClose }: { email: string; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function save(pw: string) {
+    setBusy(true);
+    const { error } = await getSupabase().auth.updateUser({ password: pw });
+    setBusy(false);
+    setMsg(error
+      ? { ok: false, text: error.message.includes("different") ? "Debe ser distinta a la actual" : "No se pudo cambiar" }
+      : { ok: true, text: "Contraseña actualizada ✨" });
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-night/80 px-5 backdrop-blur-sm" onClick={onClose}>
+      <div className="glass fade-up w-full max-w-sm rounded-3xl p-6" onClick={(e) => e.stopPropagation()}>
+        <h2 className="font-display text-xl text-white">Mi cuenta</h2>
+        {email && <p className="mb-4 mt-1 truncate text-sm text-mist/60">{email}</p>}
+        {msg?.ok ? (
+          <p className="py-4 text-emerald-300">{msg.text}</p>
+        ) : (
+          <PasswordFields busy={busy} cta="Cambiar contraseña" onSubmit={save} />
+        )}
+        {msg && !msg.ok && <p className="mt-2 text-sm text-red-300">{msg.text}</p>}
+        <div className="mt-4 flex gap-2">
+          <button onClick={onClose} className="glass flex-1 rounded-xl py-2.5 text-sm text-mist">Cerrar</button>
+          <button onClick={() => getSupabase().auth.signOut()} className="glass flex-1 rounded-xl py-2.5 text-sm text-red-300">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -103,8 +186,10 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-function AdminShell() {
+function AdminShell({ role, email }: { role: Role; email: string }) {
   const [tab, setTab] = useState<Tab>("citas");
+  const [account, setAccount] = useState(false);
+  const tabs = role === "dueno" ? TABS : TABS.filter((t) => t.id === "citas");
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between">
@@ -116,19 +201,22 @@ function AdminShell() {
           </div>
         </div>
         {!DEMO_MODE && (
-          <button onClick={() => getSupabase().auth.signOut()} className="glass rounded-xl px-3 py-2 text-sm text-mist">Salir</button>
+          <button onClick={() => setAccount(true)} className="glass flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-mist" aria-label="Mi cuenta">
+            👤 <span className="hidden min-[360px]:inline">{role === "dueno" ? "Dueño" : "Barbero"}</span>
+          </button>
         )}
       </header>
+      {account && <ChangePassword email={email} onClose={() => setAccount(false)} />}
       <DemoBanner />
-      <nav className="glass mt-5 grid grid-cols-4 gap-1 rounded-2xl p-1">
-        {TABS.map((t) => (
+      {tabs.length > 1 && <nav className="glass mt-5 grid grid-cols-4 gap-1 rounded-2xl p-1">
+        {tabs.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`flex min-w-0 flex-col items-center rounded-xl py-2 text-[11px] font-medium min-[360px]:text-xs transition-all ${tab === t.id ? "bg-gradient-to-br from-royal to-arcane text-white shadow-[0_0_16px_-2px_#3b82ff]" : "text-mist/70"}`}>
             <span className="text-lg leading-none">{t.label.split(" ")[0]}</span>
             <span className="mt-1">{t.label.split(" ")[1]}</span>
           </button>
         ))}
-      </nav>
+      </nav>}
       <div key={tab} className="fade-up mt-5">
         {tab === "citas" && <Dashboard />}
         {tab === "horario" && <HoursEditor />}

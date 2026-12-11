@@ -19,7 +19,7 @@
 
 html,
 body {
-  background: var(--color-night);
+  background: #04060d;
   color: #e6ecff;
   /* Nada puede ensanchar la página: evita que el celular haga zoom o se vea cortado */
   overflow-x: clip;
